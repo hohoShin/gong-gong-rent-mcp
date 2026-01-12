@@ -3,6 +3,7 @@ import { HWSPR02_CODES } from '../utils/hwspr02-parameter-codes';
 import { hwspr02Service } from '../services/hwspr02.service';
 import { findRegionMatches, resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
 import { hybridCache } from '../utils/cache';
+import { serverConfig } from '../config';
 
 const router: Router = Router();
 
@@ -239,10 +240,6 @@ router.post('/', async (req: Request, res: Response) => {
                   type: 'string',
                   description: '기본 월임대료 구분 코드 또는 이름 (임대 전용).',
                 },
-                serviceKey: {
-                  type: 'string',
-                  description: '선택사항: HWSPR02 API용 서비스 키.',
-                },
               },
               required: ['kind'],
             },
@@ -451,8 +448,9 @@ router.post('/', async (req: Request, res: Response) => {
               paramsToSend.bassMtRntchrgSe = resolved.bassMtRntchrgSe.code;
             }
 
-            if (isNonEmptyString(toolArgs.serviceKey)) {
-              paramsToSend.serviceKey = toolArgs.serviceKey.trim();
+            // Use serviceKey from environment variables
+            if (serverConfig.serviceKey) {
+              paramsToSend.serviceKey = serverConfig.serviceKey;
             }
 
             const endpoint = kind === 'rent' ? '/rsdtRcritNtcList' : '/ltRsdtRcritNtcList';

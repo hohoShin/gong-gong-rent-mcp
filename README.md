@@ -111,14 +111,26 @@ curl -X POST http://localhost:3004/api/mcp \
 
 ## 🔧 환경 설정
 
+`.env.example` 파일을 복사하여 `.env` 파일을 생성하고 필요한 값을 설정합니다.
+
+```bash
+cp .env.example .env
+```
+
 ```env
 # 서버 설정
 NODE_ENV=development
 PORT=3004
 
 # CORS 설정
-CORS_ORIGIN=http://localhost:3000
+CORS_ORIGIN=http://localhost:3000,https://blog.hohoshin.dev,https://hohoshin.dev
+
+# HWSPR02 API 설정
+# 서비스 키는 https://www.data.go.kr/ 에서 발급받을 수 있습니다
+SERVICE_KEY=your-service-key-here
 ```
+
+**중요**: `SERVICE_KEY`는 환경 변수로 관리되며, MCP tool의 파라미터로 노출되지 않습니다.
 
 ## 🧪 테스트
 

@@ -8,4 +8,5 @@ export interface ServerConfig {
   port: number;
   corsOrigin: string[];
   nodeEnv: string;
+  serviceKey: string;
 }

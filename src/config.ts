@@ -8,6 +8,7 @@ export const serverConfig: ServerConfig = {
   port: parseInt(process.env.PORT || '3004', 10),
   corsOrigin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3000'],
   nodeEnv: process.env.NODE_ENV || 'development',
+  serviceKey: process.env.SERVICE_KEY || '',
 };
 
 export const isDevelopment = serverConfig.nodeEnv === 'development';
