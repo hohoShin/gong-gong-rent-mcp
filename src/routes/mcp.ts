@@ -2,7 +2,8 @@ import { Router, Request, Response } from 'express';
 import { HWSPR02_CODES } from '../utils/hwspr02-parameter-codes';
 import { ParameterCodesResponse } from '../types';
 import { hwspr02Service } from '../services/hwspr02.service';
-import { resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
+import { findRegionMatches, resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
+import { hybridCache } from '../utils/cache';
 
 const router: Router = Router();
 
@@ -31,6 +32,103 @@ const parsePositiveInt = (value: unknown, fallback: number): number => {
 const RENTAL_ONLY_FIELDS = ['lfstsTyAt', 'bassMtRntchrgSe'] as const;
 
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
+const CACHE_TTL_MS = 60_000;
+
+const stableStringify = (value: unknown): string => {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableStringify(item)).join(',')}]`;
+  }
+
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  const entries = keys.map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`);
+  return `{${entries.join(',')}}`;
+};
+
+const createCacheKey = (toolName: string, args: Record<string, unknown>): string =>
+  `mcp:${toolName}:${stableStringify(args)}`;
+
+type CodeListEntry = {
+  code: string;
+  name: string;
+};
+
+type RegionListEntry = {
+  brtcCode: string;
+  brtcName: string;
+  signguCode: string;
+  signguName: string;
+};
+
+const filterBySearch = <T extends Record<string, string>>(entries: T[], search?: string): T[] => {
+  if (!search) {
+    return entries;
+  }
+  const normalized = search.trim().toLowerCase();
+  return entries.filter((entry) =>
+    Object.values(entry).some((value) => value.toLowerCase().includes(normalized)),
+  );
+};
+
+const listCodeEntries = (
+  codeType: string,
+  search?: string,
+): {
+  codeType: string;
+  total: number;
+  entries?: CodeListEntry[];
+  regions?: RegionListEntry[];
+  grouped?: Record<string, CodeListEntry[]>;
+} => {
+  if (codeType === 'brtc') {
+    const entries = filterBySearch(
+      HWSPR02_CODES.brtc.map((entry) => ({
+        code: entry['광역시도코드'],
+        name: entry['광역시도'],
+      })),
+      search,
+    );
+    return { codeType, total: entries.length, entries };
+  }
+
+  if (codeType === 'regions') {
+    const regions = filterBySearch(
+      HWSPR02_CODES.regions.map((entry) => ({
+        brtcCode: entry.brtcCode,
+        brtcName: entry.brtcName,
+        signguCode: entry.signguCode,
+        signguName: entry.signguName,
+      })),
+      search,
+    );
+    return { codeType, total: regions.length, regions };
+  }
+
+  if (codeType === 'all') {
+    const grouped = {
+      houseTy: filterBySearch([...HWSPR02_CODES.codes.houseTy], search),
+      suplyTy: filterBySearch([...HWSPR02_CODES.codes.suplyTy], search),
+      lfstsTyAt: filterBySearch([...HWSPR02_CODES.codes.lfstsTyAt], search),
+      bassMtRntchrgSe: filterBySearch([...HWSPR02_CODES.codes.bassMtRntchrgSe], search),
+    };
+    const total = Object.values(grouped).reduce((sum, entries) => sum + entries.length, 0);
+    return { codeType, total, grouped };
+  }
+
+  const codeGroup = HWSPR02_CODES.codes as Record<string, CodeListEntry[]>;
+  const entries = codeGroup[codeType];
+  if (entries) {
+    const filtered = filterBySearch([...entries], search);
+    return { codeType, total: filtered.length, entries: filtered };
+  }
+
+  throw new Error(`Invalid codeType: ${codeType}`);
+};
 
 // JSON-RPC 2.0 MCP Protocol 엔드포인트 (MCP Inspector용)
 router.post('/', async (req: Request, res: Response) => {
@@ -86,6 +184,42 @@ router.post('/', async (req: Request, res: Response) => {
                 section: {
                   type: 'string',
                   description: 'Optional section to fetch (brtc, regions, codes, all). Default: all.',
+                },
+              },
+              required: [],
+            },
+          },
+          {
+            name: 'resolve_region',
+            description: 'Resolve region (signgu) with optional brtc filter. Supports partial matches and returns multiple candidates when ambiguous.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                signgu: {
+                  type: 'string',
+                  description: 'Required signgu (district) name or code. Partial matches are allowed.',
+                },
+                brtc: {
+                  type: 'string',
+                  description: 'Optional brtc (broad region) name or code for filtering.',
+                },
+              },
+              required: ['signgu'],
+            },
+          },
+          {
+            name: 'list_codes',
+            description: 'List or search parameter codes by codeType (including brtc, regions, or HWSPR02 codes).',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                codeType: {
+                  type: 'string',
+                  description: 'Code type to list: brtc, regions, houseTy, suplyTy, lfstsTyAt, bassMtRntchrgSe, or all.',
+                },
+                search: {
+                  type: 'string',
+                  description: 'Optional search term to filter codes by name or code (partial match).',
                 },
               },
               required: [],
@@ -183,6 +317,82 @@ router.post('/', async (req: Request, res: Response) => {
           case 'get-parameter-codes': {
             const section = typeof toolArgs.section === 'string' ? toolArgs.section : 'all';
             const response = getSectionData(section);
+
+            mcpContent = [
+              {
+                type: 'text',
+                text: JSON.stringify(response, null, 2),
+              },
+            ];
+            break;
+          }
+          case 'resolve_region': {
+            const signgu = isNonEmptyString(toolArgs.signgu) ? toolArgs.signgu.trim() : '';
+            if (!signgu) {
+              return res.status(400).json({
+                jsonrpc: '2.0',
+                id,
+                error: {
+                  code: -32602,
+                  message: 'Invalid params: signgu is required',
+                },
+              });
+            }
+
+            const brtc = isNonEmptyString(toolArgs.brtc) ? toolArgs.brtc.trim() : undefined;
+            const cacheKey = createCacheKey(toolName, { signgu, brtc });
+            const cached = await hybridCache.get<unknown>(cacheKey);
+
+            const response =
+              cached ??
+              (() => {
+                const matches = findRegionMatches(signgu, brtc);
+                const status = matches.length === 0 ? 'not_found' : matches.length === 1 ? 'resolved' : 'ambiguous';
+                return {
+                  status,
+                  query: { signgu, brtc },
+                  total: matches.length,
+                  matches,
+                  resolved: matches.length === 1 ? matches[0] : undefined,
+                };
+              })();
+
+            if (!cached) {
+              await hybridCache.set(cacheKey, response, CACHE_TTL_MS);
+            }
+
+            mcpContent = [
+              {
+                type: 'text',
+                text: JSON.stringify(response, null, 2),
+              },
+            ];
+            break;
+          }
+          case 'list_codes': {
+            const codeType = isNonEmptyString(toolArgs.codeType) ? toolArgs.codeType.trim() : 'all';
+            const search = isNonEmptyString(toolArgs.search) ? toolArgs.search.trim() : undefined;
+            const cacheKey = createCacheKey(toolName, { codeType, search });
+            const cached = await hybridCache.get<unknown>(cacheKey);
+
+            let response: ReturnType<typeof listCodeEntries> & { search?: string };
+            if (cached) {
+              response = cached as typeof response;
+            } else {
+              try {
+                response = { ...listCodeEntries(codeType, search), search };
+              } catch (error) {
+                return res.status(400).json({
+                  jsonrpc: '2.0',
+                  id,
+                  error: {
+                    code: -32602,
+                    message: error instanceof Error ? error.message : 'Invalid codeType',
+                  },
+                });
+              }
+              await hybridCache.set(cacheKey, response, CACHE_TTL_MS);
+            }
 
             mcpContent = [
               {

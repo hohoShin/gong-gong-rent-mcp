@@ -17,6 +17,10 @@ type RegionResolution = {
   signguName: string;
 };
 
+export type RegionCandidate = RegionResolution & {
+  matchType: 'exact' | 'partial';
+};
+
 export type Hwspr02ResolveInput = {
   brtc?: string;
   signgu?: string;
@@ -42,6 +46,53 @@ export type Hwspr02ResolveResult = {
 };
 
 const normalizeInput = (value: string): string => value.trim();
+
+const normalizeForSearch = (value: string): string => value.trim().toLowerCase();
+
+const includesNormalized = (source: string, target: string): boolean => {
+  return normalizeForSearch(source).includes(normalizeForSearch(target));
+};
+
+export const findRegionMatches = (signguValue: string, brtcValue?: string): RegionCandidate[] => {
+  const normalizedSigngu = normalizeInput(signguValue);
+  const normalizedBrtc = brtcValue ? normalizeInput(brtcValue) : undefined;
+
+  return HWSPR02_CODES.regions
+    .filter((entry) => {
+      const signguExact = entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu;
+      const signguPartial =
+        !signguExact &&
+        (entry.signguCode.includes(normalizedSigngu) || includesNormalized(entry.signguName, normalizedSigngu));
+
+      if (!signguExact && !signguPartial) {
+        return false;
+      }
+
+      if (!normalizedBrtc) {
+        return true;
+      }
+
+      const brtcExact = entry.brtcCode === normalizedBrtc || entry.brtcName === normalizedBrtc;
+      const brtcPartial =
+        !brtcExact &&
+        (entry.brtcCode.includes(normalizedBrtc) || includesNormalized(entry.brtcName, normalizedBrtc));
+
+      return brtcExact || brtcPartial;
+    })
+    .map((entry) => {
+      const matchType: RegionCandidate['matchType'] =
+        entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu ? 'exact' : 'partial';
+
+      return {
+        brtcCode: entry.brtcCode,
+        brtcName: entry.brtcName,
+        signguCode: entry.signguCode,
+        signguName: entry.signguName,
+        matchType,
+      };
+    })
+    .sort((a, b) => (a.matchType === b.matchType ? 0 : a.matchType === 'exact' ? -1 : 1));
+};
 
 const resolveCodeEntry = (
   entries: readonly CodeEntry[],
