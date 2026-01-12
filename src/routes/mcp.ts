@@ -162,17 +162,17 @@ router.post('/', async (req: Request, res: Response) => {
         const tools = [
           {
             name: 'resolve_region',
-            description: 'Resolve region (signgu) with optional brtc filter. Supports partial matches and returns multiple candidates when ambiguous.',
+            description: '지역(시군구)을 광역시도 필터와 함께 확인합니다. 부분 일치를 지원하며 애매한 경우 여러 후보를 반환합니다.',
             inputSchema: {
               type: 'object',
               properties: {
                 signgu: {
                   type: 'string',
-                  description: 'Required signgu (district) name or code. Partial matches are allowed.',
+                  description: '필수: 시군구 이름 또는 코드. 부분 일치 허용.',
                 },
                 brtc: {
                   type: 'string',
-                  description: 'Optional brtc (broad region) name or code for filtering.',
+                  description: '선택사항: 필터링을 위한 광역시도 이름 또는 코드.',
                 },
               },
               required: ['signgu'],
@@ -180,17 +180,17 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_codes',
-            description: 'List or search parameter codes by codeType (including brtc, regions, or HWSPR02 codes).',
+            description: 'codeType별 파라미터 코드를 목록으로 조회하거나 검색합니다 (광역시도, 지역, HWSPR02 코드 포함).',
             inputSchema: {
               type: 'object',
               properties: {
                 codeType: {
                   type: 'string',
-                  description: 'Code type to list: brtc, regions, houseTy, suplyTy, lfstsTyAt, bassMtRntchrgSe, or all.',
+                  description: '조회할 코드 타입: brtc(광역시도), regions(지역), houseTy(주택유형), suplyTy(공급유형), lfstsTyAt(생애주기), bassMtRntchrgSe(월임대료), 또는 all(전체).',
                 },
                 search: {
                   type: 'string',
-                  description: 'Optional search term to filter codes by name or code (partial match).',
+                  description: '선택사항: 이름 또는 코드로 필터링할 검색어 (부분 일치).',
                 },
               },
               required: [],
@@ -198,50 +198,50 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: 'List public housing notices for rental or sale based on HWSPR02 endpoints.',
+            description: 'HWSPR02 엔드포인트 기반 공공주택 임대 또는 분양 공고를 목록으로 조회합니다.',
             inputSchema: {
               type: 'object',
               properties: {
                 kind: {
                   type: 'string',
                   enum: ['rent', 'sale'],
-                  description: 'Notice kind. Use rent for rental notices, sale for public sale notices.',
+                  description: '공고 종류. 임대 공고는 rent, 분양 공고는 sale 사용.',
                 },
                 pageNo: {
                   type: 'number',
-                  description: 'Page number (1-based). Default: 1.',
+                  description: '페이지 번호 (1부터 시작). 기본값: 1.',
                 },
                 numOfRows: {
                   type: 'number',
-                  description: 'Number of rows per page. Default: 10.',
+                  description: '페이지당 행 수. 기본값: 10.',
                 },
                 brtc: {
                   type: 'string',
-                  description: 'Broad region code or name.',
+                  description: '광역시도 코드 또는 이름.',
                 },
                 signgu: {
                   type: 'string',
-                  description: 'District code or name.',
+                  description: '시군구 코드 또는 이름.',
                 },
                 houseTy: {
                   type: 'string',
-                  description: 'Housing type code or name.',
+                  description: '주택 유형 코드 또는 이름.',
                 },
                 suplyTy: {
                   type: 'string',
-                  description: 'Supply type code or name.',
+                  description: '공급 유형 코드 또는 이름.',
                 },
                 lfstsTyAt: {
                   type: 'string',
-                  description: 'Lifecycle type code or name (rental-only).',
+                  description: '생애주기 유형 코드 또는 이름 (임대 전용).',
                 },
                 bassMtRntchrgSe: {
                   type: 'string',
-                  description: 'Base monthly rent category code or name (rental-only).',
+                  description: '기본 월임대료 구분 코드 또는 이름 (임대 전용).',
                 },
                 serviceKey: {
                   type: 'string',
-                  description: 'Optional service key for the HWSPR02 API.',
+                  description: '선택사항: HWSPR02 API용 서비스 키.',
                 },
               },
               required: ['kind'],
