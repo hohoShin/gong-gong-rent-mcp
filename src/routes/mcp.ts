@@ -4,7 +4,7 @@ import { hwspr02Service } from '../services/hwspr02.service';
 import { findRegionMatches, resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
 import { hybridCache } from '../utils/cache';
 import { serverConfig } from '../config';
-import { mapNoticeItems } from '../utils/field-mapper';
+import { formatPublicHousingNoticesForAI } from '../utils/format';
 
 const router: Router = Router();
 
@@ -200,7 +200,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: '공공주택 임대 또는 분양 공고를 목록으로 조회합니다.',
+            description: '공공주택 임대 또는 분양 공고를 조회합니다. 요약/메타/공고목록/힌트를 반환하며, 공고는 직관적인 영문 필드명(noticeId, noticeName, supplyInstitutionName, complexName, metropolitanCityName, districtName, recruitmentStartDate, minimumRentalDeposit 등)으로 제공됩니다. hints.fieldDescriptions에서 각 필드의 한글 설명을 확인할 수 있습니다.',
             inputSchema: {
               type: 'object',
               properties: {
@@ -460,23 +460,14 @@ router.post('/', async (req: Request, res: Response) => {
                 ? await hwspr02Service.getRentNotices<Record<string, unknown>>(paramsToSend)
                 : await hwspr02Service.getSaleNotices<Record<string, unknown>>(paramsToSend);
 
-            const meta = {
-              fetchedAt: response.meta.fetchedAt,
+            const resultPayload = formatPublicHousingNoticesForAI(response, {
               kind,
               endpoint,
               pageNo,
               numOfRows,
-              totalCount: response.meta.totalCount,
-              resultCode: response.meta.resultCode,
-              resultMsg: response.meta.resultMsg,
               normalizedInputs,
               warnings: warnings.length > 0 ? warnings : undefined,
-            };
-
-            const resultPayload = {
-              meta,
-              items: mapNoticeItems(response.items),
-            };
+            });
 
             mcpContent = [
               {
