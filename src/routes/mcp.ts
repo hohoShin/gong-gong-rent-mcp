@@ -50,9 +50,9 @@ type RegionListEntry = {
   signguName: string;
 };
 
-const filterBySearch = <T extends Record<string, string>>(entries: T[], search?: string): T[] => {
+const filterBySearch = <T extends Record<string, string>>(entries: readonly T[], search?: string): T[] => {
   if (!search) {
-    return entries;
+    return [...entries];
   }
   const normalized = search.trim().toLowerCase();
   return entries.filter((entry) =>
@@ -96,19 +96,19 @@ const listCodeEntries = (
 
   if (codeType === 'all') {
     const grouped = {
-      houseTy: filterBySearch([...HWSPR02_CODES.codes.houseTy], search),
-      suplyTy: filterBySearch([...HWSPR02_CODES.codes.suplyTy], search),
-      lfstsTyAt: filterBySearch([...HWSPR02_CODES.codes.lfstsTyAt], search),
-      bassMtRntchrgSe: filterBySearch([...HWSPR02_CODES.codes.bassMtRntchrgSe], search),
+      houseTy: filterBySearch(HWSPR02_CODES.codes.houseTy, search),
+      suplyTy: filterBySearch(HWSPR02_CODES.codes.suplyTy, search),
+      lfstsTyAt: filterBySearch(HWSPR02_CODES.codes.lfstsTyAt, search),
+      bassMtRntchrgSe: filterBySearch(HWSPR02_CODES.codes.bassMtRntchrgSe, search),
     };
     const total = Object.values(grouped).reduce((sum, entries) => sum + entries.length, 0);
     return { codeType, total, grouped };
   }
 
-  const codeGroup = HWSPR02_CODES.codes as Record<string, CodeListEntry[]>;
+  const codeGroup = HWSPR02_CODES.codes as Record<string, readonly CodeListEntry[]>;
   const entries = codeGroup[codeType];
   if (entries) {
-    const filtered = filterBySearch([...entries], search);
+    const filtered = filterBySearch(entries, search);
     return { codeType, total: filtered.length, entries: filtered };
   }
 

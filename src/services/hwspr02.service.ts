@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 type Hwspr02ApiHeader = {
   resultCode?: string;
   resultMsg?: string;
@@ -46,12 +44,26 @@ export class Hwspr02Service {
   }
 
   private async request<T>(path: string, params: Record<string, string | number | boolean | undefined>): Promise<Hwspr02Result<T>> {
-    const response = await axios.get<Hwspr02ApiEnvelope<T>>(`${this.baseUrl}${path}`, {
-      params,
-      timeout: 15000,
+    const url = new URL(`${this.baseUrl}${path}`);
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined) {
+        url.searchParams.set(key, String(value));
+      }
     });
 
-    const envelope = response.data;
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HWSPR02 API request failed: ${response.status} ${response.statusText}`);
+    }
+
+    const envelope = (await response.json()) as Hwspr02ApiEnvelope<T>;
     const header = envelope.response?.header ?? envelope.header ?? {};
     const body = envelope.response?.body ?? envelope.body ?? {};
 
