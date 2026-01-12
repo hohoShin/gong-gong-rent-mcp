@@ -1,0 +1,135 @@
+# Gong Gong Rent MCP 서버
+
+공공임대 주택 관련 데이터에 접근하기 위한 MCP 서버입니다.
+
+## 🚀 주요 기능
+
+- **MCP 프로토콜**: JSON-RPC 2.0 기반 MCP 프로토콜 지원
+- **공공임대 파라미터 코드 제공**: HWSPR02 파라미터 코드 테이블 제공
+- **헬스체크**: 서버 상태 모니터링
+
+## 📦 설치
+
+```bash
+# 의존성 설치 (모노레포 루트에서)
+pnpm install
+
+# 또는 이 앱만 설치
+pnpm --filter @hohoshin/gong-gong-rent-mcp install
+```
+
+## 🏃 서버 실행
+
+### 개발 모드
+
+```bash
+# 모노레포 루트에서
+pnpm --filter @hohoshin/gong-gong-rent-mcp dev
+
+# 또는 이 디렉토리에서
+pnpm dev
+```
+
+### 프로덕션 모드
+
+```bash
+# 빌드
+pnpm build
+
+# 실행
+pnpm start
+```
+
+### Docker
+
+```bash
+# 이미지 빌드
+docker build -t gong-gong-rent-mcp .
+
+# 컨테이너 실행
+docker run -p 3004:3004 --env-file .env gong-gong-rent-mcp
+```
+
+## 🌐 API 엔드포인트
+
+### Base URL
+- 개발: `http://localhost:3004`
+
+### 엔드포인트
+
+#### 루트
+- `GET /` - 서버 정보
+
+#### 헬스체크
+- `GET /health` - 헬스체크 엔드포인트
+
+#### MCP 프로토콜 (JSON-RPC 2.0)
+- `POST /api/mcp` - MCP 프로토콜 엔드포인트
+  - 메서드:
+    - `initialize` - MCP 세션 초기화
+    - `tools/list` - 사용 가능한 도구 목록 조회
+    - `tools/call` - 도구 실행
+  - 사용 가능한 도구:
+    - `get-parameter-codes` - HWSPR02 파라미터 코드 테이블 조회
+
+## 📊 사용 예제
+
+### MCP 도구 목록 조회
+
+```bash
+curl -X POST http://localhost:3004/api/mcp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }'
+```
+
+### MCP 도구 호출 (파라미터 코드 조회)
+
+```bash
+curl -X POST http://localhost:3004/api/mcp \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "get-parameter-codes",
+      "arguments": {
+        "section": "codes"
+      }
+    }
+  }'
+```
+
+## 🔧 환경 설정
+
+```env
+# 서버 설정
+NODE_ENV=development
+PORT=3004
+
+# CORS 설정
+CORS_ORIGIN=http://localhost:3000
+```
+
+## 🧪 테스트
+
+```bash
+# 린터 실행
+pnpm lint
+
+# 헬스체크 테스트
+curl http://localhost:3004/health
+
+# MCP 프로토콜 테스트
+curl -X POST http://localhost:3004/api/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+## 📄 라이선스
+
+Private
