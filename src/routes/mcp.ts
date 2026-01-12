@@ -4,6 +4,7 @@ import { hwspr02Service } from '../services/hwspr02.service';
 import { findRegionMatches, resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
 import { hybridCache } from '../utils/cache';
 import { serverConfig } from '../config';
+import { mapNoticeItems } from '../utils/field-mapper';
 
 const router: Router = Router();
 
@@ -199,7 +200,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: 'HWSPR02 엔드포인트 기반 공공주택 임대 또는 분양 공고를 목록으로 조회합니다.',
+            description: '공공주택 임대 또는 분양 공고를 목록으로 조회합니다.',
             inputSchema: {
               type: 'object',
               properties: {
@@ -474,7 +475,7 @@ router.post('/', async (req: Request, res: Response) => {
 
             const resultPayload = {
               meta,
-              items: response.items,
+              items: mapNoticeItems(response.items),
             };
 
             mcpContent = [
