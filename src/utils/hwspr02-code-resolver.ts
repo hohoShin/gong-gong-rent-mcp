@@ -1,0 +1,174 @@
+import { HWSPR02_CODES } from './hwspr02-parameter-codes';
+
+type CodeEntry = {
+  code: string;
+  name: string;
+};
+
+type BrtcResolution = {
+  code: string;
+  name: string;
+};
+
+type RegionResolution = {
+  brtcCode: string;
+  brtcName: string;
+  signguCode: string;
+  signguName: string;
+};
+
+export type Hwspr02ResolveInput = {
+  brtc?: string;
+  signgu?: string;
+  houseTy?: string;
+  suplyTy?: string;
+  lfstsTyAt?: string;
+  bassMtRntchrgSe?: string;
+};
+
+export type Hwspr02ResolveResult = {
+  resolved: {
+    brtc?: BrtcResolution;
+    region?: RegionResolution;
+    houseTy?: CodeEntry;
+    suplyTy?: CodeEntry;
+    lfstsTyAt?: CodeEntry;
+    bassMtRntchrgSe?: CodeEntry;
+  };
+  meta: {
+    originalSuplyTy?: string;
+    normalizedSuplyTy?: string;
+  };
+};
+
+const normalizeInput = (value: string): string => value.trim();
+
+const resolveCodeEntry = (
+  entries: readonly CodeEntry[],
+  value: string,
+  label: string,
+  preferCode?: string,
+): CodeEntry => {
+  const normalizedValue = normalizeInput(value);
+  const byCode = entries.find((entry) => entry.code === normalizedValue);
+  if (byCode) {
+    return byCode;
+  }
+
+  const byName = entries.filter((entry) => entry.name === normalizedValue);
+  if (byName.length === 1) {
+    return byName[0];
+  }
+
+  if (byName.length > 1) {
+    if (preferCode) {
+      const preferred = byName.find((entry) => entry.code === preferCode);
+      if (preferred) {
+        return preferred;
+      }
+    }
+    throw new Error(`Ambiguous ${label} name: ${value}`);
+  }
+
+  throw new Error(`Invalid ${label}: ${value}`);
+};
+
+const resolveBrtc = (value: string): BrtcResolution => {
+  const normalizedValue = normalizeInput(value);
+  const match =
+    HWSPR02_CODES.brtc.find((entry) => entry['광역시도코드'] === normalizedValue) ??
+    HWSPR02_CODES.brtc.find((entry) => entry['광역시도'] === normalizedValue);
+
+  if (!match) {
+    throw new Error(`Invalid brtc: ${value}`);
+  }
+
+  return {
+    code: match['광역시도코드'],
+    name: match['광역시도'],
+  };
+};
+
+const resolveRegion = (signguValue: string, brtcValue?: string): RegionResolution => {
+  const normalizedSigngu = normalizeInput(signguValue);
+  const resolvedBrtc = brtcValue ? resolveBrtc(brtcValue) : undefined;
+
+  const matches = HWSPR02_CODES.regions.filter((entry) => {
+    const signguMatch = entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu;
+    const brtcMatch = resolvedBrtc
+      ? entry.brtcCode === resolvedBrtc.code || entry.brtcName === resolvedBrtc.name
+      : true;
+    return signguMatch && brtcMatch;
+  });
+
+  if (matches.length === 1) {
+    const entry = matches[0];
+    return {
+      brtcCode: entry.brtcCode,
+      brtcName: entry.brtcName,
+      signguCode: entry.signguCode,
+      signguName: entry.signguName,
+    };
+  }
+
+  if (matches.length === 0) {
+    throw new Error(`Invalid region: ${signguValue}`);
+  }
+
+  throw new Error(`Ambiguous region: ${signguValue}`);
+};
+
+const resolveSuplyTy = (value: string): { entry: CodeEntry; meta: { originalSuplyTy?: string; normalizedSuplyTy?: string } } => {
+  const normalizedValue = normalizeInput(value);
+  const meta: { originalSuplyTy?: string; normalizedSuplyTy?: string } = {};
+
+  let resolvedValue = normalizedValue;
+  if (normalizedValue === '09') {
+    resolvedValue = '04';
+    meta.originalSuplyTy = normalizedValue;
+    meta.normalizedSuplyTy = resolvedValue;
+  }
+
+  const entry = resolveCodeEntry(HWSPR02_CODES.codes.suplyTy, resolvedValue, 'suplyTy', '04');
+  return { entry, meta };
+};
+
+export const resolveHwspr02Codes = (input: Hwspr02ResolveInput): Hwspr02ResolveResult => {
+  const resolved: Hwspr02ResolveResult['resolved'] = {};
+  const meta: Hwspr02ResolveResult['meta'] = {};
+
+  if (input.brtc) {
+    resolved.brtc = resolveBrtc(input.brtc);
+  }
+
+  if (input.signgu) {
+    resolved.region = resolveRegion(input.signgu, input.brtc);
+  }
+
+  if (input.houseTy) {
+    resolved.houseTy = resolveCodeEntry(HWSPR02_CODES.codes.houseTy, input.houseTy, 'houseTy');
+  }
+
+  if (input.suplyTy) {
+    const suplyTyResolution = resolveSuplyTy(input.suplyTy);
+    resolved.suplyTy = suplyTyResolution.entry;
+    if (suplyTyResolution.meta.originalSuplyTy) {
+      meta.originalSuplyTy = suplyTyResolution.meta.originalSuplyTy;
+      meta.normalizedSuplyTy = suplyTyResolution.meta.normalizedSuplyTy;
+    }
+  }
+
+  if (input.lfstsTyAt) {
+    resolved.lfstsTyAt = resolveCodeEntry(HWSPR02_CODES.codes.lfstsTyAt, input.lfstsTyAt, 'lfstsTyAt');
+  }
+
+  if (input.bassMtRntchrgSe) {
+    resolved.bassMtRntchrgSe = resolveCodeEntry(
+      HWSPR02_CODES.codes.bassMtRntchrgSe,
+      input.bassMtRntchrgSe,
+      'bassMtRntchrgSe',
+    );
+  }
+
+  return { resolved, meta };
+};
