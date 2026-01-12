@@ -448,9 +448,9 @@ router.post('/', async (req: Request, res: Response) => {
               paramsToSend.bassMtRntchrgSe = resolved.bassMtRntchrgSe.code;
             }
 
-            // Use serviceKey from environment variables
-            if (serverConfig.serviceKey) {
-              paramsToSend.serviceKey = serverConfig.serviceKey;
+            // Use dataGoApiKey from environment variables
+            if (serverConfig.dataGoApiKey) {
+              paramsToSend.serviceKey = serverConfig.dataGoApiKey;
             }
 
             const endpoint = kind === 'rent' ? '/rsdtRcritNtcList' : '/ltRsdtRcritNtcList';

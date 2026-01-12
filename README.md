@@ -127,10 +127,10 @@ CORS_ORIGIN=http://localhost:3000,https://blog.hohoshin.dev,https://hohoshin.dev
 
 # HWSPR02 API 설정
 # 서비스 키는 https://www.data.go.kr/ 에서 발급받을 수 있습니다
-SERVICE_KEY=your-service-key-here
+DATA_GO_API_KEY=your-service-key-here
 ```
 
-**중요**: `SERVICE_KEY`는 환경 변수로 관리되며, MCP tool의 파라미터로 노출되지 않습니다.
+**중요**: `DATA_GO_API_KEY`는 환경 변수로 관리되며, MCP tool의 파라미터로 노출되지 않습니다.
 
 ## 🧪 테스트
 
