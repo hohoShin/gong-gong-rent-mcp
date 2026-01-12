@@ -182,7 +182,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_codes',
-            description: 'codeType별 파라미터 코드를 목록으로 조회하거나 검색합니다 (광역시도, 지역, HWSPR02 코드 포함).',
+            description: 'codeType별 파라미터 코드를 목록으로 조회하거나 검색합니다 (광역시도, 지역 등).',
             inputSchema: {
               type: 'object',
               properties: {
