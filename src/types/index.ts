@@ -9,8 +9,3 @@ export interface ServerConfig {
   corsOrigin: string[];
   nodeEnv: string;
 }
-
-export interface ParameterCodesResponse {
-  section: string;
-  data: unknown;
-}

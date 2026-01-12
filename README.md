@@ -5,7 +5,8 @@
 ## 🚀 주요 기능
 
 - **MCP 프로토콜**: JSON-RPC 2.0 기반 MCP 프로토콜 지원
-- **공공임대 파라미터 코드 제공**: HWSPR02 파라미터 코드 테이블 제공
+- **공공주택 모집공고 조회**: 임대/분양 공고 조회 및 필터 지원
+- **코드/지역 조회**: 코드 테이블 및 지역 매핑 조회 지원
 - **헬스체크**: 서버 상태 모니터링
 
 ## 📦 설치
@@ -70,7 +71,9 @@ docker run -p 3004:3004 --env-file .env gong-gong-rent-mcp
     - `tools/list` - 사용 가능한 도구 목록 조회
     - `tools/call` - 도구 실행
   - 사용 가능한 도구:
-    - `get-parameter-codes` - HWSPR02 파라미터 코드 테이블 조회
+    - `list_public_housing_notices` - 공공주택 모집공고 조회 (임대/분양)
+    - `resolve_region` - 지역명/코드 매핑 조회
+    - `list_codes` - 파라미터 코드 테이블 조회/검색
 
 ## 📊 사용 예제
 
@@ -86,7 +89,7 @@ curl -X POST http://localhost:3004/api/mcp \
   }'
 ```
 
-### MCP 도구 호출 (파라미터 코드 조회)
+### MCP 도구 호출 (공공주택 모집공고 조회)
 
 ```bash
 curl -X POST http://localhost:3004/api/mcp \
@@ -96,9 +99,11 @@ curl -X POST http://localhost:3004/api/mcp \
     "id": 2,
     "method": "tools/call",
     "params": {
-      "name": "get-parameter-codes",
+      "name": "list_public_housing_notices",
       "arguments": {
-        "section": "codes"
+        "kind": "rent",
+        "pageNo": 1,
+        "numOfRows": 10
       }
     }
   }'

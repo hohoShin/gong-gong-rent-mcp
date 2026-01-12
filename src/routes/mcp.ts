@@ -1,25 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { HWSPR02_CODES } from '../utils/hwspr02-parameter-codes';
-import { ParameterCodesResponse } from '../types';
 import { hwspr02Service } from '../services/hwspr02.service';
 import { findRegionMatches, resolveHwspr02Codes } from '../utils/hwspr02-code-resolver';
 import { hybridCache } from '../utils/cache';
 
 const router: Router = Router();
-
-const getSectionData = (section: string): ParameterCodesResponse => {
-  switch (section) {
-    case 'brtc':
-      return { section, data: HWSPR02_CODES.brtc };
-    case 'regions':
-      return { section, data: HWSPR02_CODES.regions };
-    case 'codes':
-      return { section, data: HWSPR02_CODES.codes };
-    case 'all':
-    default:
-      return { section: 'all', data: HWSPR02_CODES };
-  }
-};
 
 const parsePositiveInt = (value: unknown, fallback: number): number => {
   const parsed = Number(value);
@@ -176,20 +161,6 @@ router.post('/', async (req: Request, res: Response) => {
       try {
         const tools = [
           {
-            name: 'get-parameter-codes',
-            description: 'Get public rental housing parameter codes for HWSPR02 (sections: brtc, regions, codes, all).',
-            inputSchema: {
-              type: 'object',
-              properties: {
-                section: {
-                  type: 'string',
-                  description: 'Optional section to fetch (brtc, regions, codes, all). Default: all.',
-                },
-              },
-              required: [],
-            },
-          },
-          {
             name: 'resolve_region',
             description: 'Resolve region (signgu) with optional brtc filter. Supports partial matches and returns multiple candidates when ambiguous.',
             inputSchema: {
@@ -314,18 +285,6 @@ router.post('/', async (req: Request, res: Response) => {
         let mcpContent: Array<{ type: string; text: string }>;
 
         switch (toolName) {
-          case 'get-parameter-codes': {
-            const section = typeof toolArgs.section === 'string' ? toolArgs.section : 'all';
-            const response = getSectionData(section);
-
-            mcpContent = [
-              {
-                type: 'text',
-                text: JSON.stringify(response, null, 2),
-              },
-            ];
-            break;
-          }
           case 'resolve_region': {
             const signgu = isNonEmptyString(toolArgs.signgu) ? toolArgs.signgu.trim() : '';
             if (!signgu) {
