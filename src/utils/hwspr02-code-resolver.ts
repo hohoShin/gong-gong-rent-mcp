@@ -53,45 +53,69 @@ const includesNormalized = (source: string, target: string): boolean => {
   return normalizeForSearch(source).includes(normalizeForSearch(target));
 };
 
-export const findRegionMatches = (signguValue: string, brtcValue?: string): RegionCandidate[] => {
-  const normalizedSigngu = normalizeInput(signguValue);
-  const normalizedBrtc = brtcValue ? normalizeInput(brtcValue) : undefined;
+export const findRegionMatches = (brtcValue: string, signguValue?: string): RegionCandidate[] => {
+  const normalizedBrtc = normalizeInput(brtcValue);
+  const normalizedSigngu = signguValue ? normalizeInput(signguValue) : undefined;
 
-  return HWSPR02_CODES.regions
-    .filter((entry) => {
-      const signguExact = entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu;
-      const signguPartial =
-        !signguExact &&
-        (entry.signguCode.includes(normalizedSigngu) || includesNormalized(entry.signguName, normalizedSigngu));
+  // Find matching brtc (metropolitan city/province)
+  const brtcMatches = HWSPR02_CODES.brtc.filter((brtc) => {
+    const exactMatch = brtc['광역시도코드'] === normalizedBrtc || brtc['광역시도'] === normalizedBrtc;
+    const partialMatch =
+      !exactMatch &&
+      (brtc['광역시도코드'].includes(normalizedBrtc) || includesNormalized(brtc['광역시도'], normalizedBrtc));
+    return exactMatch || partialMatch;
+  });
 
-      if (!signguExact && !signguPartial) {
+  if (brtcMatches.length === 0) {
+    return [];
+  }
+
+  // Get all regions from matching brtc
+  const results: RegionCandidate[] = [];
+  for (const brtcMatch of brtcMatches) {
+    const regions = HWSPR02_CODES.regions.filter((entry) => {
+      // Must match the brtc
+      const brtcMatchesRegion =
+        entry.brtcCode === brtcMatch['광역시도코드'] || entry.brtcName === brtcMatch['광역시도'];
+
+      if (!brtcMatchesRegion) {
         return false;
       }
 
-      if (!normalizedBrtc) {
-        return true;
+      // If signgu filter is provided, apply it
+      if (normalizedSigngu) {
+        const signguExact = entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu;
+        const signguPartial =
+          !signguExact &&
+          (entry.signguCode.includes(normalizedSigngu) || includesNormalized(entry.signguName, normalizedSigngu));
+        return signguExact || signguPartial;
       }
 
-      const brtcExact = entry.brtcCode === normalizedBrtc || entry.brtcName === normalizedBrtc;
-      const brtcPartial =
-        !brtcExact &&
-        (entry.brtcCode.includes(normalizedBrtc) || includesNormalized(entry.brtcName, normalizedBrtc));
+      return true;
+    });
 
-      return brtcExact || brtcPartial;
-    })
-    .map((entry) => {
-      const matchType: RegionCandidate['matchType'] =
-        entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu ? 'exact' : 'partial';
+    results.push(
+      ...regions.map((entry) => {
+        // Determine match type based on signgu if provided, otherwise 'partial'
+        const matchType: RegionCandidate['matchType'] = normalizedSigngu
+          ? entry.signguCode === normalizedSigngu || entry.signguName === normalizedSigngu
+            ? 'exact'
+            : 'partial'
+          : 'partial';
 
-      return {
-        brtcCode: entry.brtcCode,
-        brtcName: entry.brtcName,
-        signguCode: entry.signguCode,
-        signguName: entry.signguName,
-        matchType,
-      };
-    })
-    .sort((a, b) => (a.matchType === b.matchType ? 0 : a.matchType === 'exact' ? -1 : 1));
+        return {
+          brtcCode: entry.brtcCode,
+          brtcName: entry.brtcName,
+          signguCode: entry.signguCode,
+          signguName: entry.signguName,
+          matchType,
+        };
+      })
+    );
+  }
+
+  // Sort: exact matches first
+  return results.sort((a, b) => (a.matchType === b.matchType ? 0 : a.matchType === 'exact' ? -1 : 1));
 };
 
 const resolveCodeEntry = (

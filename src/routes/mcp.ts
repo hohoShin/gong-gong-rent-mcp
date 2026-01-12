@@ -164,20 +164,20 @@ router.post('/', async (req: Request, res: Response) => {
         const tools = [
           {
             name: 'resolve_region',
-            description: '지역(시군구)을 광역시도 필터와 함께 확인합니다. 부분 일치를 지원하며 애매한 경우 여러 후보를 반환합니다.',
+            description: '광역시도(예: 서울, 경기도)의 시군구를 조회합니다. 시군구 필터를 지정하지 않으면 해당 광역시도의 모든 시군구를 반환합니다. 부분 일치를 지원하며 애매한 경우 여러 후보를 반환합니다.',
             inputSchema: {
               type: 'object',
               properties: {
-                signgu: {
-                  type: 'string',
-                  description: '필수: 시군구 이름 또는 코드. 부분 일치 허용.',
-                },
                 brtc: {
                   type: 'string',
-                  description: '선택사항: 필터링을 위한 광역시도 이름 또는 코드.',
+                  description: '필수: 광역시도 이름 또는 코드 (예: "서울", "서울특별시", "11"). 부분 일치 허용.',
+                },
+                signgu: {
+                  type: 'string',
+                  description: '선택사항: 시군구 필터 (예: "강남구", "강남"). 지정하면 해당 시군구만 반환합니다.',
                 },
               },
-              required: ['signgu'],
+              required: ['brtc'],
             },
           },
           {
@@ -284,30 +284,30 @@ router.post('/', async (req: Request, res: Response) => {
 
         switch (toolName) {
           case 'resolve_region': {
-            const signgu = isNonEmptyString(toolArgs.signgu) ? toolArgs.signgu.trim() : '';
-            if (!signgu) {
+            const brtc = isNonEmptyString(toolArgs.brtc) ? toolArgs.brtc.trim() : '';
+            if (!brtc) {
               return res.status(400).json({
                 jsonrpc: '2.0',
                 id,
                 error: {
                   code: -32602,
-                  message: 'Invalid params: signgu is required',
+                  message: 'Invalid params: brtc is required',
                 },
               });
             }
 
-            const brtc = isNonEmptyString(toolArgs.brtc) ? toolArgs.brtc.trim() : undefined;
-            const cacheKey = createCacheKey(toolName, { signgu, brtc });
+            const signgu = isNonEmptyString(toolArgs.signgu) ? toolArgs.signgu.trim() : undefined;
+            const cacheKey = createCacheKey(toolName, { brtc, signgu });
             const cached = await hybridCache.get<unknown>(cacheKey);
 
             const response =
               cached ??
               (() => {
-                const matches = findRegionMatches(signgu, brtc);
+                const matches = findRegionMatches(brtc, signgu);
                 const status = matches.length === 0 ? 'not_found' : matches.length === 1 ? 'resolved' : 'ambiguous';
                 return {
                   status,
-                  query: { signgu, brtc },
+                  query: { brtc, signgu },
                   total: matches.length,
                   matches,
                   resolved: matches.length === 1 ? matches[0] : undefined,
