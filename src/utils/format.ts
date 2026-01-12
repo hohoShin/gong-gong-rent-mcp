@@ -80,7 +80,7 @@ export function formatPublicHousingNoticesForAI(
       fieldDescriptions: {
         noticeId: '공고 고유 ID',
         noticeName: '공고 제목',
-        statusName: '공고 상태 (예: 모집중, 모집마감)',
+        statusName: '공고 상태 (예: 일반공고, 정정공고)',
         supplyInstitutionName: '공급하는 기관명',
         housingTypeName: '주택 유형 (예: 국민임대, 행복주택)',
         supplyTypeName: '공급 유형',
