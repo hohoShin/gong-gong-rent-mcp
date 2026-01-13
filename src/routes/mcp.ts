@@ -164,7 +164,7 @@ router.post('/', async (req: Request, res: Response) => {
         const tools = [
           {
             name: 'resolve_region',
-            description: '광역시도(예: 서울, 경기도)의 시군구를 조회합니다. 시군구 필터를 지정하지 않으면 해당 광역시도의 모든 시군구를 반환합니다. 부분 일치를 지원하며 애매한 경우 여러 후보를 반환합니다.',
+            description: '광역시도의 시군구 조회. 부분 일치 지원.',
             inputSchema: {
               type: 'object',
               properties: {
@@ -182,7 +182,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_codes',
-            description: 'codeType별 파라미터 코드를 목록으로 조회하거나 검색합니다 (광역시도, 지역 등).',
+            description: '파라미터 코드 목록 조회 및 검색.',
             inputSchema: {
               type: 'object',
               properties: {
@@ -200,7 +200,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: '공공주택 임대 또는 분양 공고를 조회합니다. 요약/메타/공고목록/힌트를 반환하며, 공고는 직관적인 영문 필드명(noticeId, noticeName, supplyInstitutionName, complexName, metropolitanCityName, districtName, recruitmentStartDate, minimumRentalDeposit 등)으로 제공됩니다. hints.fieldDescriptions에서 각 필드의 한글 설명을 확인할 수 있습니다.',
+            description: '공공주택 임대/분양 공고 조회. 영문 필드명으로 구조화된 데이터 반환.',
             inputSchema: {
               type: 'object',
               properties: {
@@ -216,6 +216,10 @@ router.post('/', async (req: Request, res: Response) => {
                 numOfRows: {
                   type: 'number',
                   description: '페이지당 행 수. 기본값: 10.',
+                },
+                include_field_descriptions: {
+                  type: 'boolean',
+                  description: '필드 설명 포함 여부. true면 hints.fieldDescriptions 포함 (기본값: false).',
                 },
                 brtc: {
                   type: 'string',
@@ -321,7 +325,7 @@ router.post('/', async (req: Request, res: Response) => {
             mcpContent = [
               {
                 type: 'text',
-                text: JSON.stringify(response, null, 2),
+                text: JSON.stringify(response),
               },
             ];
             break;
@@ -354,7 +358,7 @@ router.post('/', async (req: Request, res: Response) => {
             mcpContent = [
               {
                 type: 'text',
-                text: JSON.stringify(response, null, 2),
+                text: JSON.stringify(response),
               },
             ];
             break;
@@ -388,6 +392,9 @@ router.post('/', async (req: Request, res: Response) => {
 
             const pageNo = parsePositiveInt(toolArgs.pageNo, 1);
             const numOfRows = parsePositiveInt(toolArgs.numOfRows, 10);
+
+            // Extract include_field_descriptions parameter (default: false)
+            const includeFieldDescriptions = toolArgs.include_field_descriptions === true;
 
             const resolutionInput = {
               brtc: isNonEmptyString(toolArgs.brtc) ? toolArgs.brtc : undefined,
@@ -467,12 +474,13 @@ router.post('/', async (req: Request, res: Response) => {
               numOfRows,
               normalizedInputs,
               warnings: warnings.length > 0 ? warnings : undefined,
+              includeFieldDescriptions,
             });
 
             mcpContent = [
               {
                 type: 'text',
-                text: JSON.stringify(resultPayload, null, 2),
+                text: JSON.stringify(resultPayload),
               },
             ];
             break;
