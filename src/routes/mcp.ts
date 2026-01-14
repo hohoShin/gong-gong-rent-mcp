@@ -231,11 +231,11 @@ router.post('/', async (req: Request, res: Response) => {
                 },
                 houseTy: {
                   type: 'string',
-                  description: '주택 유형 필터. 유효값 예: "아파트"/"11", "연립"/"12", "다세대"/"13". list_codes(codeType="houseTy")로 전체 확인.',
+                  description: '주택 유형 필터. 예: "아파트"/"11". list_codes(codeType="houseTy")로 전체 확인.',
                 },
                 suplyTy: {
                   type: 'string',
-                  description: '임대 유형 필터 (rent 전용). 유효값 예: "행복주택"/"10", "국민임대"/"02", "영구임대"/"01". list_codes(codeType="suplyTy")로 전체 확인.',
+                  description: '임대 유형 필터 (rent 전용). 예: "행복주택"/"10", "국민임대"/"02". list_codes(codeType="suplyTy")로 전체 확인.',
                 },
                 lfstsTyAt: {
                   type: 'string',
@@ -243,7 +243,7 @@ router.post('/', async (req: Request, res: Response) => {
                 },
                 bassMtRntchrgSe: {
                   type: 'string',
-                  description: '월 임대료 범위 (rent 전용). 유효값 예: "01"=5만원미만, "02"=5~10만원. list_codes(codeType="bassMtRntchrgSe")로 전체 확인.',
+                  description: '월 임대료 범위 (rent 전용). 예: "01"=5만원미만. list_codes(codeType="bassMtRntchrgSe")로 전체 확인.',
                 },
               },
               required: ['kind'],
