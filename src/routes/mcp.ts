@@ -239,7 +239,7 @@ router.post('/', async (req: Request, res: Response) => {
                 },
                 lfstsTyAt: {
                   type: 'string',
-                  description: '생애주기 유형 코드 또는 이름 (임대 전용).',
+                  description: '전세형 모집 여부. Y: 전세형 모집 공고만 조회, N: 전세형이 아닌 공고만 조회 (임대 전용).',
                 },
                 bassMtRntchrgSe: {
                   type: 'string',
