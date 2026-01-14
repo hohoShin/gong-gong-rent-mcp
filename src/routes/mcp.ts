@@ -200,14 +200,14 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: '공공주택 임대/분양 공고 조회. 영문 필드명으로 구조화된 데이터 반환.',
+            description: '공공주택 임대/분양 공고 조회. 영문 필드명으로 구조화된 데이터 반환. 필터 추가 시 검색 정확도 향상.',
             inputSchema: {
               type: 'object',
               properties: {
                 kind: {
                   type: 'string',
                   enum: ['rent', 'sale'],
-                  description: '공고 종류. 임대 공고는 rent, 분양 공고는 sale 사용.',
+                  description: '공고 종류. rent(임대) 또는 sale(분양).',
                 },
                 pageNo: {
                   type: 'number',
@@ -223,27 +223,27 @@ router.post('/', async (req: Request, res: Response) => {
                 },
                 brtc: {
                   type: 'string',
-                  description: '광역시도 코드 또는 이름.',
+                  description: '광역시도 필터. 예: "서울", "11", "경기", "41". list_codes(codeType="brtc")로 전체 확인.',
                 },
                 signgu: {
                   type: 'string',
-                  description: '시군구 코드 또는 이름.',
+                  description: '시군구 필터. 예: "강남구", "11680". resolve_region으로 정확한 값 확인 가능.',
                 },
                 houseTy: {
                   type: 'string',
-                  description: '주택 유형 코드 또는 이름.',
+                  description: '주택 유형 필터. 유효값 예: "아파트"/"11", "연립"/"12", "다세대"/"13". list_codes(codeType="houseTy")로 전체 확인.',
                 },
                 suplyTy: {
                   type: 'string',
-                  description: '공급 유형 코드 또는 이름.',
+                  description: '임대 유형 필터 (rent 전용). 유효값 예: "행복주택"/"10", "국민임대"/"02", "영구임대"/"01". list_codes(codeType="suplyTy")로 전체 확인.',
                 },
                 lfstsTyAt: {
                   type: 'string',
-                  description: '전세형 모집 여부. Y: 전세형 모집 공고만 조회, N: 전세형이 아닌 공고만 조회 (임대 전용).',
+                  description: '전세/월세 구분 (rent 전용). Y=전세형, N=월세형.',
                 },
                 bassMtRntchrgSe: {
                   type: 'string',
-                  description: '기본 월임대료 구분 코드 또는 이름 (임대 전용).',
+                  description: '월 임대료 범위 (rent 전용). 유효값 예: "01"=5만원미만, "02"=5~10만원. list_codes(codeType="bassMtRntchrgSe")로 전체 확인.',
                 },
               },
               required: ['kind'],

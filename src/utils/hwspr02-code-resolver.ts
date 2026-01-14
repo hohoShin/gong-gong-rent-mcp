@@ -164,7 +164,15 @@ const resolveCodeEntry = (
     throw new Error(`Ambiguous ${label} name (partial match): ${value}`);
   }
 
-  throw new Error(`Invalid ${label}: ${value}`);
+  // Provide helpful suggestions based on the parameter type
+  const suggestions: Record<string, string> = {
+    suplyTy: `Invalid ${label}: ${value}. 유효값 예: '행복주택', '국민임대', '영구임대', '장기전세'. list_codes(codeType='suplyTy')로 전체 확인.`,
+    houseTy: `Invalid ${label}: ${value}. 유효값 예: '아파트', '연립', '다세대', '오피스텔'. list_codes(codeType='houseTy')로 전체 확인.`,
+    lfstsTyAt: `Invalid ${label}: ${value}. 유효값: 'Y' 또는 'N'만 가능.`,
+    bassMtRntchrgSe: `Invalid ${label}: ${value}. 유효값 예: '01', '02', '03', '04', '05'. list_codes(codeType='bassMtRntchrgSe')로 전체 확인.`,
+  };
+
+  throw new Error(suggestions[label] || `Invalid ${label}: ${value}. list_codes(codeType='${label}')로 유효한 값 확인.`);
 };
 
 const resolveBrtc = (value: string): BrtcResolution => {
