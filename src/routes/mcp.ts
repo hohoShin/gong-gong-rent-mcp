@@ -188,7 +188,7 @@ router.post('/', async (req: Request, res: Response) => {
               properties: {
                 codeType: {
                   type: 'string',
-                  description: '조회할 코드 타입: brtc(광역시도), regions(지역), houseTy(주택유형), suplyTy(공급유형), lfstsTyAt(생애주기), bassMtRntchrgSe(월임대료), 또는 all(전체).',
+                  description: '조회할 코드 타입: brtc(광역시도), regions(지역), houseTy(주택유형), suplyTy(공급유형), lfstsTyAt(전세형 모집 여부), bassMtRntchrgSe(월임대료), 또는 all(전체).',
                 },
                 search: {
                   type: 'string',
