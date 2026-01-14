@@ -231,19 +231,19 @@ router.post('/', async (req: Request, res: Response) => {
                 },
                 houseTy: {
                   type: 'string',
-                  description: '주택 유형 필터. 예: "아파트"/"11". list_codes(codeType="houseTy")로 전체 확인.',
+                  description: '주택 유형 필터. 예: "아파트"/"11". 반드시 list_codes로 확인된 값만 사용.',
                 },
                 suplyTy: {
                   type: 'string',
-                  description: '임대 유형 필터 (rent 전용). 예: "행복주택"/"10", "국민임대"/"02". list_codes(codeType="suplyTy")로 전체 확인.',
+                  description: '임대 유형 필터 (rent 전용). 예: "행복주택"/"10", "국민임대"/"02". 반드시 list_codes로 확인된 값만 사용. "청년" 같은 임의 값 입력 불가.',
                 },
                 lfstsTyAt: {
                   type: 'string',
-                  description: '전세/월세 구분 (rent 전용). Y=전세형, N=월세형.',
+                  description: '전세/월세 구분 (rent 전용). Y 또는 N만 가능.',
                 },
                 bassMtRntchrgSe: {
                   type: 'string',
-                  description: '월 임대료 범위 (rent 전용). 예: "01"=5만원미만. list_codes(codeType="bassMtRntchrgSe")로 전체 확인.',
+                  description: '월 임대료 범위 (rent 전용). 예: "01"=5만원미만. 반드시 list_codes로 확인된 값만 사용.',
                 },
               },
               required: ['kind'],
