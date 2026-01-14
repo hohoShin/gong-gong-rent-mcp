@@ -1651,12 +1651,12 @@ export const HWSPR02_CODES = {
     ],
     "lfstsTyAt": [
       {
-        "code": "N",
-        "name": "N"
+        "code": "Y",
+        "name": "전세형 모집"
       },
       {
-        "code": "Y",
-        "name": "Y"
+        "code": "N",
+        "name": "전세형 미모집"
       }
     ],
     "houseTy": [

@@ -125,19 +125,22 @@ const resolveCodeEntry = (
   preferCode?: string,
 ): CodeEntry => {
   const normalizedValue = normalizeInput(value);
+
+  // Try exact match by code
   const byCode = entries.find((entry) => entry.code === normalizedValue);
   if (byCode) {
     return byCode;
   }
 
-  const byName = entries.filter((entry) => entry.name === normalizedValue);
-  if (byName.length === 1) {
-    return byName[0];
+  // Try exact match by name
+  const byNameExact = entries.filter((entry) => entry.name === normalizedValue);
+  if (byNameExact.length === 1) {
+    return byNameExact[0];
   }
 
-  if (byName.length > 1) {
+  if (byNameExact.length > 1) {
     if (preferCode) {
-      const preferred = byName.find((entry) => entry.code === preferCode);
+      const preferred = byNameExact.find((entry) => entry.code === preferCode);
       if (preferred) {
         return preferred;
       }
@@ -145,14 +148,37 @@ const resolveCodeEntry = (
     throw new Error(`Ambiguous ${label} name: ${value}`);
   }
 
+  // Try partial match by name
+  const byNamePartial = entries.filter((entry) => includesNormalized(entry.name, normalizedValue));
+  if (byNamePartial.length === 1) {
+    return byNamePartial[0];
+  }
+
+  if (byNamePartial.length > 1) {
+    if (preferCode) {
+      const preferred = byNamePartial.find((entry) => entry.code === preferCode);
+      if (preferred) {
+        return preferred;
+      }
+    }
+    throw new Error(`Ambiguous ${label} name (partial match): ${value}`);
+  }
+
   throw new Error(`Invalid ${label}: ${value}`);
 };
 
 const resolveBrtc = (value: string): BrtcResolution => {
   const normalizedValue = normalizeInput(value);
-  const match =
+
+  // Try exact match first (code or name)
+  let match =
     HWSPR02_CODES.brtc.find((entry) => entry['광역시도코드'] === normalizedValue) ??
     HWSPR02_CODES.brtc.find((entry) => entry['광역시도'] === normalizedValue);
+
+  // If no exact match, try partial match
+  if (!match) {
+    match = HWSPR02_CODES.brtc.find((entry) => includesNormalized(entry['광역시도'], normalizedValue));
+  }
 
   if (!match) {
     throw new Error(`Invalid brtc: ${value}`);
