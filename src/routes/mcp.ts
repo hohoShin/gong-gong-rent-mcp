@@ -200,7 +200,7 @@ router.post('/', async (req: Request, res: Response) => {
           },
           {
             name: 'list_public_housing_notices',
-            description: '공공주택 임대/분양 공고 조회. 영문 필드명으로 구조화된 데이터 반환. 필터 추가 시 검색 정확도 향상.',
+            description: '공공주택 임대/분양 공고 조회. 영문 필드명으로 구조화된 데이터 반환.',
             inputSchema: {
               type: 'object',
               properties: {
